@@ -160,3 +160,125 @@ mark { background: var(--yellow); color: #17151a; border-radius: 2px }
   #footNav { grid-template-columns: repeat(2, auto) }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before { animation: none !important; transition: none !important } }
+
+/* ---------- Today's 10: bilingual app ---------- */
+[lang] { font-family: var(--sans) }
+[lang=te] { --sans: 'Anek Telugu', 'Noto Sans Telugu', system-ui, sans-serif; --serif: 'Anek Telugu', 'Noto Sans Telugu', serif }
+[lang=en] { --sans: 'Schibsted Grotesk', system-ui, sans-serif; --serif: 'Source Serif 4', Georgia, serif }
+:is(h1, h2, h3):lang(te) { letter-spacing: 0; line-height: 1.28 }
+.logo { font-family: 'Schibsted Grotesk', system-ui, sans-serif }
+.place { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 4px; border: 0; background: none; font-weight: 600; white-space: nowrap }
+.place svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round }
+.lang { display: flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; margin-right: 4px }
+.lang span { display: grid; place-items: center; min-width: 38px; height: 34px; border: 2px solid var(--ink); font-weight: 600; font-size: 15px }
+.lang span:first-child { border-radius: 17px 0 0 17px; border-right: 0 }
+.lang span:last-child { border-radius: 0 17px 17px 0; border-left: 0 }
+.lang .on { background: var(--ink); color: var(--bg) }
+.btn.solid { background: var(--red); border-color: var(--red); color: var(--bg) }
+.sample { border: 1px solid var(--line); border-radius: 6px; padding: 0 7px }
+.strip .head p { margin-top: 4px }
+.strip .head .btn { flex: none }
+.ten article { min-height: 0; padding: 12px 12px 18px }
+.ten h3 { font-size: 19px }
+
+/* Deck */
+.reading { height: 100dvh; display: flex; flex-direction: column; overflow: hidden }
+.reading main { flex: 1; min-height: 0 }
+.reading footer { display: none }
+.today { position: relative; height: 100%; display: flex; flex-direction: column }
+.segs { display: flex; gap: 4px; padding: 6px 16px 8px; width: min(1100px, 100%); margin-inline: auto }
+.segs i { flex: 1; height: 4px; border-radius: 2px; background: var(--line) }
+.segs .on { background: var(--red) }
+.deck { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none }
+.deck::-webkit-scrollbar { display: none }
+.deck:focus-visible { outline-offset: -3px }
+.slide { position: relative; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; display: flex; flex-direction: column; overflow: hidden; width: min(1100px, 100%); margin-inline: auto }
+.shot { position: relative; flex: 1 1 0; min-height: 90px; margin-inline: 16px; border-radius: 18px; overflow: hidden }
+.shot .art { position: absolute; inset: 0 }
+.slide:hover .art { transform: none }
+.count, .swipe { position: absolute; padding: 4px 12px; border-radius: 16px; background: #17151ad9; color: #fff; font-size: 14px; font-weight: 600 }
+.count { right: 12px; top: 12px }
+.swipe { left: 50%; bottom: 12px; translate: -50% 0; animation: nudge 1.6s ease-in-out infinite }
+.started .swipe { display: none }
+@keyframes nudge { 50% { transform: translateY(-6px) } }
+.say { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 12px }
+.say h2 { font-size: clamp(23px, 6.6vw, 29px) }
+.say h2 a::after { content: ''; position: absolute; inset: 0 }
+.say ul, .ticks { display: grid; gap: 5px }
+.say li, .ticks li { position: relative; padding-left: 18px; font-size: 17px; line-height: 1.4 }
+.say li::before, .ticks li::before { content: ''; position: absolute; left: 0; top: .55em; width: 7px; height: 7px; border-radius: 50%; background: var(--red) }
+.actions { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 4px }
+.actions > * { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 52px; padding: 4px 6px; border: 0; border-radius: 14px; background: var(--band); font-weight: 600; font-size: 15px; line-height: 1.15 }
+.actions svg, #tabs svg { flex: none; width: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round }
+.actions [aria-pressed=true] { background: var(--ink); color: var(--bg) }
+.actions [data-save][aria-pressed=true] svg { fill: currentColor }
+.end .say { padding-block: 22px 26px; text-align: center; align-items: center }
+.end .acts { justify-content: center }
+.steps { display: none }
+
+/* Explore, local story, settings */
+.chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 24px }
+.chips a { flex: none; display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--band); font-weight: 500 }
+.chips a[aria-current] { background: var(--ink); color: var(--bg) }
+.mag { padding-bottom: 56px }
+.local { max-width: 760px; padding-block: 12px 56px; display: grid; gap: 16px }
+.local [data-back] { justify-self: start; min-height: 44px; border: 0; background: none }
+.local h1 { font-size: clamp(29px, 6vw, 46px) }
+.local .prose:lang(te) { line-height: 1.75 }
+.local .prose p:first-child { font-size: 1em; line-height: inherit }
+.proof { background: var(--band); border-radius: 16px; padding: 22px; margin-top: 12px }
+.proof h2 { font-size: 21px }
+.proof dl { margin: 12px 0 }
+.proof dl div { display: grid; grid-template-columns: 150px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent) }
+.proof dd { margin: 0; font-weight: 600 }
+.proof p { font-size: 14px }
+#setup { margin: auto; width: min(460px, 100% - 24px); max-height: 94dvh }
+.setup { padding: 24px; display: grid; gap: 14px }
+.setup h2 { font-size: 20px; margin-top: 4px }
+.setup > p:not(.logo) { font-size: 14px; color: var(--muted) }
+.pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+.pick button { min-height: 68px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 14px; background: none; font-size: 17px; font-weight: 600; line-height: 1.25 }
+.pick.two button { font-size: 21px }
+.pick small { display: block; font-size: 14px; font-weight: 400; color: var(--muted) }
+.pick button:hover { border-color: var(--ink) }
+.pick button[aria-pressed=true] { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--red) }
+
+#tabs { display: none }
+@media (max-width: 1100px) and (min-width: 761px) { .bar { flex-wrap: wrap; gap: 0 16px; padding-top: 8px } .nav { order: 3; flex: 1 0 100%; padding-bottom: 6px } }
+@media (min-width: 761px) {
+  .slide { flex-direction: row; align-items: stretch; padding: 12px 16px 28px; gap: 12px }
+  .shot { flex: 1.15; margin: 0 }
+  .say { flex: 1; justify-content: center; gap: 18px; padding: 24px }
+  .say h2 { font-size: clamp(30px, 3.4vw, 42px) }
+  .say li { font-size: 19px }
+  .end .say { align-items: flex-start; text-align: start }
+  .steps { display: grid; gap: 8px; position: absolute; right: max(12px, calc(50% - 610px)); bottom: 32px }
+  .steps button { width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--ink); background: var(--bg); font-size: 20px }
+  .steps button:hover { background: var(--ink); color: var(--bg) }
+}
+@media (max-width: 760px) {
+  body { padding-bottom: calc(62px + env(safe-area-inset-bottom)) }
+  .top { padding-top: env(safe-area-inset-top) }
+  .bar { min-height: 56px; padding-top: 0; flex-wrap: nowrap; gap: 8px }
+  .bar .nav, #savedLink, #theme, .place { display: none }
+  .app .place { display: flex; font-size: 18px; overflow: hidden }
+  .app .place svg { flex: none }
+  .app .bar .logo, .app .notice, .app footer { display: none }
+  .app .top { border-bottom: 0 }
+  #tabs { position: fixed; inset: auto 0 0; z-index: 25; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--bg); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom) }
+  #tabs a { display: grid; justify-items: center; align-content: center; gap: 2px; height: 61px; font-size: 14px; line-height: 1.2; font-weight: 500; color: var(--muted) }
+  #tabs a[aria-current] { color: var(--red); font-weight: 600 }
+  #toast { bottom: calc(80px + env(safe-area-inset-bottom)); translate: -50% 200px }
+  .title { padding-block: 20px 18px }
+  .title h1 { font-size: 36px }
+  .strip .head { align-items: flex-start; flex-direction: column }
+  .proof dl div { grid-template-columns: minmax(0, 1fr); gap: 2px }
+}
+@media (max-width: 400px) { .actions { gap: 6px } .actions > * { padding: 4px 2px; gap: 5px; font-size: 14px } .actions svg { width: 19px } }
+@media (max-width: 760px) and (max-height: 660px) { .say { gap: 7px; padding-top: 10px } .say h2 { font-size: 22px } .say li { font-size: 16px } .actions > * { min-height: 46px } }
+/* Anek Telugu sits high in its line box, so nudge short labels down to look centred */
+.btn:lang(te) { padding-top: 14px }
+:is(.place, .chips a):lang(te) { padding-top: 6px }
+.actions span:lang(te) { padding-top: .35em }
+.lang span:lang(te) { padding-top: 6px }
+:is(.count, .swipe):lang(te) { padding-top: 7px; padding-bottom: 1px }

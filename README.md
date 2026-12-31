@@ -2,18 +2,29 @@
 
 **Live site:** https://fullstacksamk.github.io/news-portal-poc/
 
-A front-end proof of concept for a modern news portal. No build step and no dependencies: plain HTML, CSS and JavaScript modules, hosted on GitHub Pages.
+Ten local stories a day in Telugu and English, and then you're done. A front-end proof of concept with no build step and no dependencies, installable on Android and iPhone.
 
-**All stories, people, places and figures are fictional sample content.**
+**All stories, people, sources and figures are fictional sample content.** District names are real. The Telugu text needs review by a fluent reader before any public use.
 
 ## Features
 
-- Editorial home page with a lead story, live updates, a quick brief and section rows
-- Section pages, article pages and related stories
-- Instant search (press `/`)
-- Saved stories, text size and theme, remembered in the browser
-- Read aloud, copy link and reading progress on articles
+**Today's 10**
+
+- Full-screen cards: three stories from the reader's district, then seven for Telangana and Andhra Pradesh
+- One-tap Telugu/English switch that keeps your place
+- Listen, Save and WhatsApp on every card
+- An end screen in place of an endless feed
+- "How we know this" on every local story: reporter, sources, last check and corrections
+- Pilot districts: Hanumakonda, Karimnagar, NTR (Vijayawada) and Visakhapatnam
+
+**App and site**
+
+- Installable web app (PWA) that works offline after the first visit
+- Explore by district, search in both languages, saved stories
+- The original English Northlight magazine, with section and article pages
 - Light and dark themes, keyboard support, responsive from 360px
+
+Read aloud uses the device's own voices, so Telugu audio needs a Telugu voice installed.
 
 ## Production tech stack (planned)
 
@@ -86,8 +97,14 @@ Then open http://localhost:4817. A server is needed because browsers block JavaS
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | Page shell: header, footer, search dialog |
+| `index.html` | Page shell: header, tabs, footer, dialogs |
 | `css/styles.css` | Design tokens, layout and themes |
-| `js/data.js` | Sample sections, stories and live updates |
-| `js/art.js` | SVG illustrations for stories |
-| `js/app.js` | Router, views and interactions |
+| `js/app.js` | Router, magazine views and interactions |
+| `js/today.js` | Today's 10, Explore, local story and settings views |
+| `js/local.js` | Districts and bilingual sample stories |
+| `js/i18n.js` | Interface text in both languages, and preferences |
+| `js/data.js` | English magazine sample stories |
+| `js/art.js` | SVG illustrations |
+| `sw.js`, `manifest.webmanifest`, `icons/` | Install and offline support |
+
+When you add a file the app needs offline, list it in `sw.js` and raise the `CACHE` version.

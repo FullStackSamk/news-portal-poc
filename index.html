@@ -2,14 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Northlight News</title>
-<meta name="description" content="A proof-of-concept news portal with a modern reading experience. All stories are fictional samples.">
+<meta name="description" content="Ten local stories a day in Telugu and English. A demo app: all stories are fictional samples.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Northlight">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#131416">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Telugu:wght@400;500;600;800&family=Schibsted+Grotesk:wght@400;500;600;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
 <link rel="stylesheet" href="css/styles.css">
 <script>
   // Set the theme before first paint so there is no flash
@@ -23,8 +28,10 @@
 <header class="top">
   <div class="wrap bar">
     <a class="logo" href="#/" aria-label="Northlight home">Northlight</a>
+    <button id="place" class="place"> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
     <nav id="nav" class="nav" aria-label="Sections"></nav>
     <div class="tools">
+      <button id="lang" class="lang"></button>
       <button id="openSearch" class="icon" aria-label="Search" title="Search ( / )"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/></svg></button>
       <a class="icon" id="savedLink" href="#/saved" aria-label="Saved stories"><svg viewBox="0 0 24 24"><path d="M6 3.5h12v17l-6-4.5-6 4.5z"/></svg><span id="savedCount" hidden></span></a>
       <button id="theme" class="icon" aria-label="Switch colour theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg></button>
@@ -38,6 +45,12 @@
     <nav id="footNav" aria-label="Footer"></nav>
   </div>
 </footer>
+<nav id="tabs" aria-label="App">
+  <a href="#/today" data-tab="today"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.500" width="14" height="13" rx="2.500"/><path d="M8 20.500h8"/></svg><span></span></a>
+  <a href="#/explore" data-tab="explore"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="m15.500 8.500-2 5-5 2 2-5z"/></svg><span></span></a>
+  <a href="#/saved" data-tab="saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500h12v17l-6-4.500-6 4.500z"/></svg><span></span></a>
+</nav>
+<dialog id="setup" aria-label="Language and district"></dialog>
 <dialog id="search" aria-label="Search stories">
   <form id="searchForm" role="search">
     <input id="q" type="search" placeholder="Search stories, topics, writers" aria-label="Search stories" autocomplete="off">

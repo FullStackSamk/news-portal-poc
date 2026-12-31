@@ -1,12 +1,10 @@
 import { sections, stories, live, mostRead } from './data.js';
 import { art } from './art.js';
+import { esc, store, prefs, setPrefs, t, districts, local } from './i18n.js';
+import { localById } from './local.js';
+import { deckView, strip, exploreView, localView, localCard, localLink, setupView, savedPlace, keepPlace } from './today.js';
 
 const $ = s => document.querySelector(s);
-const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const store = {
-  get(key, fallback) { try { return JSON.parse(localStorage.getItem('nl:' + key)) ?? fallback; } catch { return fallback; } },
-  set(key, value) { try { localStorage.setItem('nl:' + key, JSON.stringify(value)); } catch { /* storage blocked */ } },
-};
 const byId = id => stories.find(s => s.id === id);
 const newest = [...stories].sort((a, b) => a.mins - b.mins);
 const ago = m => m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} hr ago`;
@@ -14,7 +12,8 @@ const link = s => `#/story/${s.id}`;
 const main = $('#main');
 
 const savedRaw = store.get('saved', []);
-let saved = Array.isArray(savedRaw) ? savedRaw.filter(byId) : [];
+let saved = Array.isArray(savedRaw) ? savedRaw.filter(id => byId(id) || localById(id)) : [];
+const phone = matchMedia('(max-width: 760px)');
 let size = Number(store.get('size', 1)) || 1;
 
 /* ---------- Components ---------- */
@@ -29,7 +28,7 @@ function home() {
   const lead = stories.find(s => s.lead);
   const second = byId('stoppage-time');
   const brief = newest.filter(s => s.art && s !== lead && s !== second).slice(0, 7);
-  return `
+  return `${strip()}
   <div class="wrap hero">
     <article class="card lead">${pic(lead)}<h1><a href="${link(lead)}">${esc(lead.title)}</a></h1><p>${esc(lead.dek)}</p>${meta(lead)}</article>
     <div class="side">
@@ -56,9 +55,9 @@ function sectionView(key) {
 }
 
 function savedView() {
-  const items = saved.map(byId);
-  return `<div class="wrap"><div class="title"><h1>Saved stories</h1><p>Kept in this browser only.</p></div>
-    <div class="grid list">${items.length ? items.map(card).join('') : `<div class="empty"><h2>Nothing saved yet</h2><p>Use the bookmark on any story to keep it here.</p><a class="btn" href="#/">Browse stories</a></div>`}</div></div>`;
+  const items = saved.map(id => byId(id) ? card(byId(id)) : localCard(localById(id)));
+  return `<div class="wrap"><div class="title"><h1>${t('saved')}</h1><p>${t('savedText')}</p></div>
+    <div class="grid list">${items.length ? items.join('') : `<div class="empty"><h2>${t('none')}</h2><p>${t('noneText')}</p><a class="btn" href="#/today">${t('title')}</a></div>`}</div></div>`;
 }
 
 function storyView(s) {
@@ -87,26 +86,95 @@ function storyView(s) {
 const notFound = () => `<div class="wrap title list"><h1>Page not found</h1><p>That story may have moved.</p><p><a class="btn" href="#/">Go to the home page</a></p></div>`;
 
 /* ---------- Router ---------- */
-let current = null;
+let current = null, moved = false, slide = 0;
 function render(first = false) {
-  const [, view = '', arg = ''] = location.hash.split('/');
+  let [, view = '', arg = '', arg2 = ''] = location.hash.split('/');
+  // A shared link opens in the sender's language if this reader has not chosen one yet
+  if (view === 't' && !prefs.chosen && ['en', 'te'].includes(arg2)) prefs.lang = arg2;
+  if (!view && phone.matches) view = 'today';
   stopSpeech();
   if ($('#search').open) $('#search').close();
-  current = view === 'story' ? byId(arg) : null;
+  current = view === 'story' ? byId(arg) : view === 't' ? localById(arg) : null;
   const isSection = view === 'section' && Object.hasOwn(sections, arg);
+  const app = ['today', 'explore', 'saved', 't'].includes(view);
   let title = 'Northlight News', html;
-  if (!view) html = home();
+  if (!view || view === 'magazine') html = home();
+  else if (view === 'today') { html = deckView(saved); title = `${t('title')} | Northlight`; }
+  else if (view === 'explore') { html = exploreView(arg); title = `${t('explore')} | Northlight`; }
+  else if (view === 't' && current) { html = localView(current, saved); title = `${current[prefs.lang].t} | Northlight`; }
   else if (isSection) { html = sectionView(arg); title = `${sections[arg]} | Northlight`; }
-  else if (current) { html = storyView(current); title = `${current.title} | Northlight`; }
-  else if (view === 'saved') { html = savedView(); title = 'Saved stories | Northlight'; }
+  else if (view === 'story' && current) { html = storyView(current); title = `${current.title} | Northlight`; }
+  else if (view === 'saved') { html = savedView(); title = `${t('saved')} | Northlight`; }
   else { html = notFound(); title = 'Page not found | Northlight'; }
+  chrome(app, view);
+  main.lang = app ? prefs.lang : 'en';
   main.innerHTML = html;
   document.title = title;
-  const active = isSection ? arg : current?.section;
+  const active = isSection ? arg : view === 'story' ? current?.section : null;
   for (const a of $('#nav').children) a.dataset.key === active ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
-  if (!first) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
-  progress();
+  if (view === 'today') startDeck();
+  if (!first) { window.scrollTo(0, 0); (view === 'today' ? $('#deck') : main).focus({ preventScroll: true }); }
+  if (!prefs.chosen && (view === 'today' || !view)) openSetup();
+  installButtons(); progress();
 }
+
+// Header, tabs and labels that sit outside <main>
+function chrome(app, view) {
+  document.documentElement.lang = prefs.lang;
+  document.body.classList.toggle('app', app);
+  document.body.classList.toggle('reading', view === 'today');
+  $('#place').firstChild.textContent = districts[prefs.district][prefs.lang];
+  $('#place').setAttribute('aria-label', `${districts[prefs.district][prefs.lang]}. ${t('change')}`);
+  $('#lang').innerHTML = `<span lang="te" class="${prefs.lang === 'te' ? 'on' : ''}">తె</span><span lang="en" class="${prefs.lang === 'en' ? 'on' : ''}">En</span>`;
+  $('#lang').setAttribute('aria-label', prefs.lang === 'te' ? 'Switch to English' : 'తెలుగులోకి మార్చండి');
+  $('#openSearch').setAttribute('aria-label', t('search'));
+  $('.notice').textContent = t('demoNotice');
+  for (const a of $('#tabs').children) {
+    a.lastElementChild.textContent = t(a.dataset.tab);
+    a.dataset.tab === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  }
+}
+
+/* ---------- Card deck ---------- */
+function paintDeck() {
+  [...$('.segs').children].forEach((el, i) => el.classList.toggle('on', i <= slide));
+  $('.today').classList.toggle('started', slide > 0);
+}
+function goTo(i, smooth = true) {
+  const deck = $('#deck'), n = deck.children.length, to = Math.max(0, Math.min(n - 1, i));
+  deck.scrollTo({ top: to * deck.clientHeight, behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant' });
+}
+function startDeck() {
+  const deck = $('#deck');
+  slide = savedPlace(); goTo(slide, false); paintDeck();
+  deck.addEventListener('scroll', () => {
+    const i = Math.round(deck.scrollTop / deck.clientHeight);
+    if (i !== slide) { slide = i; stopSpeech(); keepPlace(i); paintDeck(); }
+  }, { passive: true });
+  // Keep the same card in view when the phone rotates or the browser bar moves
+  new ResizeObserver(() => { if (deck.isConnected) goTo(slide, false); }).observe(deck);
+}
+
+/* ---------- Settings and install ---------- */
+const setup = $('#setup');
+function openSetup() { setup.innerHTML = setupView(); installButtons(); if (!setup.open) setup.showModal(); }
+setup.addEventListener('click', e => {
+  if (e.target === setup && prefs.chosen) return setup.close();
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.lang) { if (prefs.chosen) { setPrefs({ lang: b.dataset.lang }); render(); } else prefs.lang = b.dataset.lang; openSetup(); setup.querySelector(`[data-lang=${prefs.lang}]`).focus(); }
+  else if (b.dataset.district) { setPrefs({ district: b.dataset.district }); setup.close(); render(); }
+  else if ('themeToggle' in b.dataset) toggleTheme();
+  else if ('close' in b.dataset) setup.close();
+});
+setup.addEventListener('cancel', () => { if (!prefs.chosen) { setPrefs({}); render(); } });
+$('#place').onclick = openSetup;
+$('#lang').onclick = () => { const y = scrollY; setPrefs({ lang: prefs.lang === 'te' ? 'en' : 'te' }); render(true); window.scrollTo(0, y); };
+
+let installer = null;
+function installButtons() { for (const b of document.querySelectorAll('[data-install]')) b.hidden = !installer; }
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; installButtons(); });
+addEventListener('appinstalled', () => { installer = null; installButtons(); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* the site still works online */ });
 
 /* ---------- Interactions ---------- */
 let toastTimer;
@@ -114,28 +182,34 @@ function toast(text) {
   $('#toast').textContent = text; $('#toast').classList.add('on');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').classList.remove('on'), 2200);
 }
-function savedCount() { const n = $('#savedCount'); n.textContent = saved.length; n.hidden = !saved.length; $('#savedLink').setAttribute('aria-label', `Saved stories, ${saved.length}`); }
+function savedCount() { const n = $('#savedCount'); n.textContent = saved.length; n.hidden = !saved.length; $('#savedLink').setAttribute('aria-label', `${t('saved')}, ${saved.length}`); }
 function toggleSave(id) {
   const on = !saved.includes(id);
   saved = on ? [id, ...saved] : saved.filter(x => x !== id);
   store.set('saved', saved); savedCount();
   if (location.hash === '#/saved') { main.innerHTML = savedView(); main.focus({ preventScroll: true }); }
-  for (const b of document.querySelectorAll(`[data-save="${id}"]`)) { b.setAttribute('aria-pressed', on); if ('label' in b.dataset) b.textContent = on ? 'Saved' : 'Save'; }
-  toast(on ? 'Story saved' : 'Removed from saved');
+  for (const b of document.querySelectorAll(`[data-save="${id}"]`)) { b.setAttribute('aria-pressed', on); if ('label' in b.dataset) (b.querySelector('span') || b).textContent = b.querySelector('span') ? t(on ? 'isSaved' : 'save') : on ? 'Saved' : 'Save'; }
+  toast(t(on ? 'added' : 'removed'));
 }
 let speech = null;
 function stopSpeech() {
   if (!('speechSynthesis' in window)) return;
-  speech = null; speechSynthesis.cancel();
-  const b = $('#listen'); if (b) { b.textContent = 'Listen'; b.setAttribute('aria-pressed', 'false'); }
+  const b = speech?.button; speech = null; speechSynthesis.cancel();
+  if (b) { (b.querySelector('span') || b).textContent = b.dataset.listen ? t('listen') : 'Listen'; b.setAttribute('aria-pressed', 'false'); }
 }
-function toggleSpeech() {
-  if (speech) return stopSpeech();
-  const u = new SpeechSynthesisUtterance([current.title, ...current.body].join('. '));
-  u.lang = 'en'; u.onend = u.onerror = () => { if (speech === u) stopSpeech(); };
-  speech = u; speechSynthesis.speak(u);
-  $('#listen').textContent = 'Stop'; $('#listen').setAttribute('aria-pressed', 'true');
+function speak(button, lang, text, stopLabel) {
+  if (speech?.button === button) return stopSpeech();
+  stopSpeech();
+  if (!('speechSynthesis' in window)) return toast(t('noVoice'));
+  const voices = speechSynthesis.getVoices(), voice = voices.find(v => v.lang.replace('_', '-') === `${lang}-IN`) || voices.find(v => v.lang.startsWith(lang));
+  if (voices.length && !voice) return toast(t('noVoice'));
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = `${lang}-IN`; if (voice) u.voice = voice;
+  u.onend = u.onerror = () => { if (speech?.u === u) stopSpeech(); };
+  speech = { u, button }; speechSynthesis.speak(u);
+  (button.querySelector('span') || button).textContent = stopLabel; button.setAttribute('aria-pressed', 'true');
 }
+if ('speechSynthesis' in window) speechSynthesis.getVoices(); // starts loading the voice list
 function applySize() { document.documentElement.style.setProperty('--size', size); }
 function progress() {
   const p = $('.prose'); let v = 0;
@@ -148,21 +222,29 @@ document.addEventListener('click', async e => {
   if (b.dataset.save) toggleSave(b.dataset.save);
   else if (b.dataset.scroll) { const el = $('.brief'); el.scrollBy({ left: b.dataset.scroll * el.clientWidth * .8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
   else if (b.dataset.size) { size = Math.min(1.4, Math.max(.8, +(size + b.dataset.size * .1).toFixed(1))); store.set('size', size); applySize(); progress(); }
-  else if (b.id === 'listen') toggleSpeech();
+  else if (b.id === 'listen') speak(b, 'en', [current.title, ...current.body].join('. '), 'Stop');
+  else if (b.dataset.listen) { const s = localById(b.dataset.listen), x = s[prefs.lang]; speak(b, prefs.lang, [x.t, ...(current ? x.b : x.p)].join('. '), t('stop')); }
+  else if (b.dataset.step) goTo(slide + Number(b.dataset.step));
+  else if (b.dataset.jump) goTo(0);
+  else if ('back' in b.dataset) { if (moved) history.back(); else location.hash = '#/today'; }
+  else if ('install' in b.dataset && installer) { installer.prompt(); await installer.userChoice; installer = null; installButtons(); }
   else if (b.id === 'copy') { try { await navigator.clipboard.writeText(location.href); toast('Link copied'); } catch { toast('Copy the link from the address bar'); } }
 });
 $('#skip').onclick = () => { main.focus(); main.scrollIntoView(); };
-$('#theme').onclick = () => {
+function toggleTheme() {
   const root = document.documentElement;
   const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   root.dataset.theme = dark ? 'light' : 'dark'; store.set('theme', root.dataset.theme);
-};
+}
+$('#theme').onclick = toggleTheme;
 
 function search() {
   const q = $('#q').value.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean);
-  const hits = words.length ? newest.filter(s => { const t = [s.title, s.dek, s.by, sections[s.section], ...s.body].join(' ').toLowerCase(); return words.every(w => t.includes(w)); }) : newest.slice(0, 5);
+  const pool = [...local, ...newest];
+  const textOf = s => (s.te ? [s.en.t, s.te.t, ...s.en.p, ...s.te.p, ...s.en.b, ...s.te.b, s.by.en, s.by.te, s.d ? districts[s.d].en + ' ' + districts[s.d].te : ''] : [s.title, s.dek, s.by, sections[s.section], ...s.body]).join(' ').toLowerCase();
+  const hits = words.length ? pool.filter(s => { const x = textOf(s); return words.every(w => x.includes(w)); }) : pool.slice(0, 5);
   const hl = t => { if (!words.length) return esc(t); const re = new RegExp(`(${words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi'); return t.split(re).map((x, i) => i % 2 ? `<mark>${esc(x)}</mark>` : esc(x)).join(''); };
-  $('#results').innerHTML = (words.length ? '' : '<p>Latest stories</p>') + (hits.map(s => `<a href="${link(s)}"><strong>${hl(s.title)}</strong><span>${sections[s.section]}, by ${hl(s.by)}</span></a>`).join('') || '<p>No stories match. Try a shorter word.</p>');
+  $('#results').innerHTML = (words.length ? '' : '<p>Latest stories</p>') + (hits.map(s => s.te ? `<a href="${localLink(s)}"><strong>${hl(s[prefs.lang].t)}</strong><span>${s.d ? districts[s.d][prefs.lang] : t('both')}</span></a>` : `<a href="${link(s)}" lang="en"><strong>${hl(s.title)}</strong><span>${sections[s.section]}, by ${hl(s.by)}</span></a>`).join('') || '<p>No stories match. Try a shorter word.</p>');
 }
 const openSearch = () => { $('#q').value = ''; search(); $('#search').showModal(); $('#q').focus(); };
 $('#openSearch').onclick = openSearch;
@@ -170,11 +252,14 @@ $('#closeSearch').onclick = () => $('#search').close();
 $('#q').oninput = search;
 $('#searchForm').onsubmit = e => { e.preventDefault(); $('#results a')?.click(); };
 $('#search').onclick = e => { if (e.target === $('#search') || e.target.closest('a')) $('#search').close(); };
-document.addEventListener('keydown', e => { if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.target.closest('input, dialog')) { e.preventDefault(); openSearch(); } });
+document.addEventListener('keydown', e => {
+  if (document.body.classList.contains('reading') && !e.target.closest('input, dialog') && ['ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); goTo(slide + (e.key === 'ArrowDown' ? 1 : -1)); }
+  if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.target.closest('input, dialog')) { e.preventDefault(); openSearch(); } });
 
 const links = Object.entries(sections).map(([k, n]) => `<a href="#/section/${k}" data-key="${k}">${n}</a>`).join('');
 $('#nav').innerHTML = links; $('#footNav').innerHTML = links;
-addEventListener('hashchange', () => render());
+addEventListener('hashchange', () => { moved = true; render(); });
+phone.addEventListener('change', () => { if (!location.hash || location.hash === '#/') render(true); });
 addEventListener('scroll', progress, { passive: true });
 addEventListener('resize', progress);
 applySize(); savedCount(); render(true);
