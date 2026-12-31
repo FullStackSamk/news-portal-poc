@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northlight News</title>
+<meta name="description" content="A proof-of-concept news portal with a modern reading experience. All stories are fictional samples.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="css/styles.css">
+<script>
+  // Set the theme before first paint so there is no flash
+  try { const t = localStorage.getItem('nl:theme'); if (t) document.documentElement.dataset.theme = JSON.parse(t); } catch {}
+</script>
+</head>
+<body>
+<button class="skip" id="skip">Skip to content</button>
+<div id="progress" aria-hidden="true"></div>
+<p class="notice">Demo site. Every story, person and place here is fictional.</p>
+<header class="top">
+  <div class="wrap bar">
+    <a class="logo" href="#/" aria-label="Northlight home">Northlight</a>
+    <nav id="nav" class="nav" aria-label="Sections"></nav>
+    <div class="tools">
+      <button id="openSearch" class="icon" aria-label="Search" title="Search ( / )"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/></svg></button>
+      <a class="icon" id="savedLink" href="#/saved" aria-label="Saved stories"><svg viewBox="0 0 24 24"><path d="M6 3.5h12v17l-6-4.5-6 4.5z"/></svg><span id="savedCount" hidden></span></a>
+      <button id="theme" class="icon" aria-label="Switch colour theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg></button>
+    </div>
+  </div>
+</header>
+<main id="main" tabindex="-1"><noscript><p class="wrap">Northlight needs JavaScript to show its stories.</p></noscript></main>
+<footer>
+  <div class="wrap foot">
+    <div><a class="logo" href="#/">Northlight</a><p>A proof of concept for a modern news portal. Stories, names and figures are invented sample content.</p></div>
+    <nav id="footNav" aria-label="Footer"></nav>
+  </div>
+</footer>
+<dialog id="search" aria-label="Search stories">
+  <form id="searchForm" role="search">
+    <input id="q" type="search" placeholder="Search stories, topics, writers" aria-label="Search stories" autocomplete="off">
+    <button type="button" id="closeSearch">Close</button>
+  </form>
+  <div id="results" aria-live="polite"></div>
+</dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
